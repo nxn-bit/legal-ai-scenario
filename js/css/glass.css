@@ -1,0 +1,92 @@
+/* =====================================================================
+ * glass.css — Liquid Glass 材质
+ * 卡片本体按你给的 .glass-card 两段参数，另保留顶部/底部高光层
+ * ===================================================================== */
+
+.glass {
+  position: relative;
+  /* 深海液态玻璃：原有深蓝基底上叠一层极轻的明暗渐变 */
+  background:
+    linear-gradient(155deg, rgba(99, 115, 226, 0.06) 0%, rgba(45, 72, 175, 0.12) 42%, rgba(14, 23, 40, 0.16) 100%),
+    rgba(45, 72, 175, 0.22);
+  backdrop-filter: blur(20px) saturate(115%);
+  -webkit-backdrop-filter: blur(20px) saturate(115%);
+  border: 1px solid rgba(160, 190, 255, 0.26);
+  border-radius: 22px;
+  box-shadow:
+    /* 四边都有的细光边 */
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    /* 顶部极细的淡蓝边缘高光 */
+    inset 0 1px 0 rgba(190, 215, 255, 0.20),
+    /* 右上角最亮的亮边 */
+    inset -1px 1px 0 rgba(255, 255, 255, 0.53),
+    /* 右上角柔光晕，让最亮处更自然 */
+    inset -2px 2px 10px rgba(255, 255, 255, 0.14),
+    /* 外发光 + 柔和环境光 */
+    0 8px 32px rgba(70, 100, 220, 0.12),
+    0 0 90px rgba(61, 75, 156, 0.18);
+  transition: 0.3s ease;
+}
+
+/* 点开后的详情卡片：玻璃再模糊一些 */
+.card.is-expanded {
+  backdrop-filter: blur(32px) saturate(120%);
+  -webkit-backdrop-filter: blur(32px) saturate(120%);
+}
+
+.glass:hover {
+  background: rgba(60, 90, 195, 0.26);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+    inset -1px 1px 0 rgba(255, 255, 255, 0.60),
+    inset -2px 2px 10px rgba(255, 255, 255, 0.18),
+    0 10px 40px rgba(90, 120, 240, 0.20);
+}
+
+/* 顶部白色高光 + 右上蓝色高光 */
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(190, 215, 255, 0.16) 0%,
+      rgba(255, 255, 255, 0.03) 20%,
+      transparent 44%
+    ),
+    /* 左上角微弱的冷白蓝反射 */
+    radial-gradient(
+      58% 40% at 10% 0%,
+      rgba(200, 220, 255, 0.11),
+      transparent 62%
+    ),
+    radial-gradient(
+      120% 70% at 72% -10%,
+      rgba(99, 115, 226, 0.28),
+      transparent 62%
+    );
+}
+
+/* 底部靛蓝反光 */
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      120% 60% at 85% 108%,
+      rgba(99, 115, 226, 0.16),
+      transparent 56%
+    ),
+    /* 右下角低透明度蓝色折射 */
+    linear-gradient(
+      315deg,
+      rgba(150, 180, 255, 0.10) 0%,
+      transparent 32%
+    );
+}

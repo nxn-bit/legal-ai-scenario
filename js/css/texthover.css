@@ -1,0 +1,163 @@
+/* =====================================================================
+ * texthover.css — 文字悬停微交互（Text Hover Interaction）
+ * 只做 scale / 颜色 / 光晕，不改尺寸、不改布局、不改原有 transform。
+ * 说明：.title 与 .step 的 transform 被“居中 / 入场动画”占用，
+ *       因此悬停放大使用独立的 scale 长写属性（与 transform 组合），
+ *       不会覆盖原有动画。
+ * ===================================================================== */
+
+:root {
+  --txh-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --txh-dur: 300ms;
+}
+
+/* ---------- 1. 页面主标题：Scenario Simulation / 场景模拟 ---------- */
+.title {
+  pointer-events: auto;   /* .hero 默认 none，单独开启标题的悬停命中 */
+  transition:
+    left .72s var(--ease), top .72s var(--ease), transform .72s var(--ease),
+    font-size .72s var(--ease), letter-spacing .72s var(--ease), opacity .46s ease,
+    scale var(--txh-dur) var(--txh-ease),
+    filter var(--txh-dur) var(--txh-ease);
+}
+
+.title:hover {
+  scale: 1.025;
+  filter: brightness(1.06) drop-shadow(0 0 14px rgba(120, 150, 255, 0.30));
+}
+
+/* ---------- 2. 左侧三个引导气泡（整体放大） ---------- */
+.step {
+  pointer-events: auto;   /* 让 :hover 生效（父级 .hero 是 none） */
+  transition:
+    scale var(--txh-dur) var(--txh-ease),
+    color .3s ease,
+    background .3s ease,
+    border-color .3s ease,
+    box-shadow .3s ease;
+}
+
+.step:hover {
+  scale: 1.03;
+  color: var(--text-primary);
+  background: rgba(99, 115, 226, 0.20);
+  border-color: rgba(175, 195, 255, 0.42);
+  box-shadow:
+    0 4px 16px rgba(0, 0, 0, 0.18),
+    0 0 24px rgba(99, 115, 226, 0.20);
+}
+
+.step:hover i {
+  color: #c8d3ff;
+  text-shadow: 0 0 12px rgba(130, 150, 255, 0.55);
+}
+
+/* ---------- 3. 中央卡片文字（只放大当前悬停的那一句，不全体同时放大） ---------- */
+.card-title {
+  transition:
+    scale var(--txh-dur) var(--txh-ease),
+    filter var(--txh-dur) var(--txh-ease);
+}
+
+.card-title:hover {
+  scale: 1.03;
+  filter: brightness(1.06) drop-shadow(0 0 12px rgba(120, 150, 255, 0.26));
+}
+
+.card-title-zh {
+  transition: color var(--txh-dur) var(--txh-ease);
+}
+
+/* 主标题悬停时，英文副标题同步轻微提亮 */
+.card-title:hover + .card-title-zh {
+  color: var(--highlight-bright, #8ca8ff);
+}
+
+.card-tagline {
+  transition:
+    scale var(--txh-dur) var(--txh-ease),
+    color var(--txh-dur) var(--txh-ease);
+}
+
+.card-tagline:hover {
+  scale: 1.015;
+  color: var(--text-primary);
+}
+
+.card-explore {
+  transition:
+    color var(--txh-dur) var(--txh-ease),
+    text-shadow var(--txh-dur) var(--txh-ease);
+}
+
+.card-explore:hover {
+  color: var(--text-primary);
+  text-shadow: 0 0 12px rgba(130, 150, 255, 0.35);
+}
+
+/* 详情态的描述段落 / 角色内容：更轻的 1.02 放大 */
+.detail-section p,
+.detail-cell p {
+  transition: scale var(--txh-dur) var(--txh-ease);
+}
+
+.detail-section p:hover,
+.detail-cell p:hover {
+  scale: 1.01;
+}
+
+/* ---------- 4. 顶部导航 + 底部操作提示 ---------- */
+.site-nav a {
+  transition:
+    color .2s ease, background .2s ease,
+    scale var(--txh-dur) var(--txh-ease),
+    text-shadow var(--txh-dur) var(--txh-ease);
+}
+
+.site-nav a:hover {
+  scale: 1.02;
+  text-shadow: 0 0 12px rgba(130, 150, 255, 0.32);
+}
+
+.deck-hint {
+  transition:
+    scale var(--txh-dur) var(--txh-ease),
+    color var(--txh-dur) var(--txh-ease);
+}
+
+.deck-hint:hover {
+  scale: 1.015;
+  color: var(--text-secondary);
+}
+
+.deck-hint:hover .key {
+  border-color: rgba(145, 160, 230, 0.38);
+}
+
+/* 进度数字也做很轻的提亮（不放大） */
+.deck-progress .label {
+  transition: color var(--txh-dur) var(--txh-ease);
+}
+.deck-progress .label:hover {
+  color: var(--text-secondary);
+}
+
+/* ---------- 5. 减少动态：保留颜色反馈，去掉缩放 / 光晕 / 过渡 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .title, .step, .card-title, .card-title-zh, .card-tagline, .card-explore,
+  .detail-section p, .detail-cell p, .site-nav a, .deck-hint, .deck-progress .label {
+    transition: none !important;
+  }
+  .title:hover, .step:hover, .card-title:hover, .detail-section p:hover, .detail-cell p:hover {
+    scale: 1 !important;
+    filter: none !important;
+    text-shadow: none !important;
+  }
+  .card-tagline:hover, .site-nav a:hover {
+    scale: 1 !important;
+    text-shadow: none !important;
+  }
+  .deck-hint:hover {
+    scale: 1 !important;
+  }
+}

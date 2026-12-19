@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scenario Simulation — Legal AI</title>
+  <link rel="stylesheet" href="css/base.css?v=chat-2" />
+  <link rel="stylesheet" href="css/glass.css?v=chat-2" />
+  <link rel="stylesheet" href="css/header.css?v=chat-2" />
+  <link rel="stylesheet" href="css/cards.css?v=ten-1" />
+  <link rel="stylesheet" href="css/chat.css?v=chat-13" />
+  <link rel="stylesheet" href="css/lightfield.css?v=ocean-11" />
+  <link rel="stylesheet" href="css/texthover.css?v=hover-2" />
+</head>
+<body>
+  <!-- 深海光场：背景环境光 + 三层鼠标光影（独立装饰层，pointer-events:none，不参与布局） -->
+  <div class="light-field" aria-hidden="true">
+    <div class="lf lf-center"></div>
+    <div class="lf lf-left"></div>
+    <div class="lf lf-right-a"></div>
+    <div class="lf lf-right-b"></div>
+    <div class="lf lf-bottom"></div>
+
+    <!-- 深海漂浮微粒：Canvas 背景层（pointer-events:none，位于所有内容之下） -->
+    <canvas class="lf lf-particles" id="lfParticles" aria-hidden="true"></canvas>
+
+    <div class="lf lf-cursor" id="lfCursor"></div>
+    <div class="lf lf-spot" id="lfSpot"></div>
+  </div>
+  <div class="shell">
+    <header class="site-header">
+      <div class="logo">
+        <span class="logo-mark">L</span>
+        <span>Legal AI</span>
+      </div>
+      <nav class="site-nav">
+        <a href="scenario-simulation.html" class="active">Scenario</a>
+        <a href="#">About</a>
+      </nav>
+    </header>
+
+    <div class="page-wrap">
+      <main class="page" data-state="closed">
+        <section class="hero" aria-label="Scenario Simulation">
+          <span class="line eyebrow">Interactive Simulation</span>
+          <h1 class="line title">
+            <span class="drop">S</span><span class="rest">cenario Simulation</span>
+            <span class="sep">·</span>
+            <span class="cn">场景模拟</span>
+          </h1>
+          <p class="line lead">走进真实的法律场景。</p>
+          <p class="line desc">选择一个场景，扮演一个角色，在互动模拟中体验法律。</p>
+          <div class="steps">
+            <svg class="steps-path" viewBox="0 0 1600 844" fill="none" aria-hidden="true">
+              <path class="steps-seg steps-seg1" d="M258 282 L360 366"
+                    stroke="rgba(99,115,226,.38)" stroke-width="1.5" stroke-dasharray="4 6"/>
+              <path class="steps-seg steps-seg2" d="M360 366 L258 458"
+                    stroke="rgba(99,115,226,.38)" stroke-width="1.5" stroke-dasharray="4 6"/>
+              <circle class="steps-dot" r="2.4" fill="#a6b4ff" opacity="0">
+                <animate attributeName="opacity" values="0;0.9;0.9;0" keyTimes="0;.06;.92;1"
+                         dur="5.6s" repeatCount="indefinite" begin="2.2s" />
+                <animateMotion dur="5.6s" repeatCount="indefinite" begin="2.2s"
+                               path="M258 282 L360 366 L258 458" />
+              </circle>
+            </svg>
+            <span class="step"><i>01</i>选择一个场景</span>
+            <span class="step"><i>02</i>扮演一个角色</span>
+            <span class="step"><i>03</i>在互动模拟中体验法律</span>
+          </div>
+        </section>
+
+        <section class="deck-stage">
+          <div class="deck" id="deck"></div>
+        </section>
+
+        <div class="deck-meta">
+          <div class="deck-hint">
+            <span class="key">拖拽</span> 切换场景
+            <span class="sep">·</span>
+            <span class="key">点击</span> 查看详情
+          </div>
+          <div class="deck-progress">
+            <span class="bar"><i></i></span>
+            <span class="label">01 / 10</span>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- 沉浸式聊天窗口：初始隐藏，由 sessionChat.js 从原场景卡片展开 -->
+  <div class="session-layer" id="sessionLayer" aria-hidden="true">
+    <section class="session-window glass" id="sessionWindow" role="dialog" aria-modal="true"
+      aria-labelledby="sessionTitle" tabindex="-1" inert>
+      <div class="session-atmosphere" aria-hidden="true"></div>
+      <div class="session-tip" id="sessionTip" role="status" aria-live="polite"></div>
+      <div class="session-content">
+        <header class="session-header">
+          <button type="button" class="session-back" id="sessionBack" aria-label="返回场景详情" title="返回场景详情">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14.5 6.5 9 12l5.5 5.5" />
+            </svg>
+          </button>
+          <div class="session-heading">
+            <div class="session-kicker">
+              <span id="sessionNumber">场景 01</span>
+              <i aria-hidden="true"></i>
+              <span id="sessionCategory">劳动法</span>
+            </div>
+            <div class="session-title-row">
+              <h2 id="sessionTitle">劳动纠纷</h2>
+              <span class="session-title-en" id="sessionTitleEn" lang="en">Labor Dispute</span>
+            </div>
+          </div>
+          <div class="session-state" id="sessionState" role="status" aria-live="polite"
+            title="当前为前端本地模拟，未连接真实 AI">
+            <i aria-hidden="true"></i>
+            <span id="sessionStateLabel">本地模拟</span>
+          </div>
+        </header>
+
+        <div class="session-messages" id="sessionMessages" role="log" aria-live="polite"
+          aria-relevant="additions text" aria-label="与模拟角色的对话" tabindex="0">
+          <div class="session-thread" id="sessionThread"></div>
+        </div>
+
+        <footer class="session-composer-dock">
+          <form class="session-composer" id="sessionComposer" autocomplete="off" novalidate>
+            <div class="composer-field">
+              <label class="sr-only" for="sessionInput">输入你的消息</label>
+              <textarea class="session-input" id="sessionInput" name="message" rows="1"
+                placeholder="输入消息…" maxlength="4000" enterkeyhint="send" autocomplete="off"
+                aria-describedby="composerHint"></textarea>
+              <button type="submit" class="composer-send" id="sessionSend" aria-label="发送消息"
+                title="发送消息" disabled>
+                <svg class="send-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 19V5" />
+                  <path d="m6.5 10.5 5.5-5.5 5.5 5.5" />
+                </svg>
+                <span class="send-spinner" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="composer-foot">
+              <span class="composer-hint" id="composerHint" aria-live="polite">Enter 发送 · Shift + Enter 换行</span>
+              <button type="button" class="composer-help" id="sessionHelp" title="不知道怎么说？让 AI 给你一句合适的示范回答">
+                <span aria-hidden="true">✦</span> AI来帮帮
+              </button>
+              <span class="composer-demo" id="composerModeLabel">前端模拟回复</span>
+            </div>
+          </form>
+        </footer>
+      </div>
+    </section>
+  </div>
+
+  <script src="ai-config.js?v=ai-1"></script>
+  <script src="js/scenarios.js?v=ten-2"></script>
+  <script src="js/simulationService.js?v=ten-3"></script>
+  <script src="js/aiSimulationService.js?v=help-1"></script>
+  <script src="js/spring.js?v=chat-2"></script>
+  <script src="js/cardDeck.js?v=ten-4"></script>
+  <script src="js/sessionChat.js?v=help-1"></script>
+  <script src="js/page1.js?v=ten-1"></script>
+  <script src="js/lightfield.js?v=ocean-1"></script>
+  <script src="js/particles.js?v=ocean-15"></script>
+</body>
+</html>
