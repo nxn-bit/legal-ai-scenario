@@ -1,0 +1,186 @@
+/* =====================================================================
+ * lightfield.css — Deep Ocean · Immersive Light Field
+ * 深海光场：背景环境光 + 三层鼠标光影
+ * 全部为独立装饰层：pointer-events:none，不参与布局，不改动原有几何。
+ * ===================================================================== */
+
+.light-field {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+}
+
+.light-field .lf {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* 粒子画布：铺满视口，位于背景光场之上、鼠标光影之下 */
+.lf-particles {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ---------- 1. 背景环境光场（多层柔和渐变，错峰呼吸） ---------- */
+
+/* 中央：卡片后方的大范围蓝靛光场 */
+.lf-center {
+  left: 50%;
+  top: 47%;
+  width: 1230px;
+  height: 900px;
+  margin: -450px 0 0 -615px;
+  background:
+    radial-gradient(50% 50% at 50% 50%, rgba(61, 75, 156, 0.20) 0%, rgba(61, 75, 156, 0.08) 45%, transparent 72%),
+    radial-gradient(34% 30% at 48% 44%, rgba(99, 115, 226, 0.10) 0%, transparent 70%),
+    radial-gradient(62% 56% at 52% 52%, rgba(61, 75, 156, 0.08) 0%, transparent 76%);
+  animation: lf-breathe-a 16s ease-in-out infinite;
+}
+
+/* 左侧：三步引导周围的极淡蓝雾 */
+.lf-left {
+  left: -6%;
+  top: 30%;
+  width: 700px;
+  height: 600px;
+  background:
+    radial-gradient(50% 46% at 46% 50%, rgba(61, 75, 156, 0.12), transparent 72%),
+    radial-gradient(30% 30% at 40% 44%, rgba(99, 115, 226, 0.055), transparent 70%);
+  animation: lf-breathe-b 22s ease-in-out infinite;
+}
+
+/* 右侧：两处更弱的柔光（仅光影，无内容） */
+.lf-right-a {
+  right: -8%;
+  top: 2%;
+  width: 760px;
+  height: 640px;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(61, 75, 156, 0.16), transparent 72%);
+  animation: lf-breathe-b 26s ease-in-out infinite;
+}
+
+.lf-right-b {
+  right: 0;
+  bottom: 2%;
+  width: 640px;
+  height: 520px;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(99, 115, 226, 0.07), transparent 72%);
+  animation: lf-breathe-a 21s ease-in-out infinite;
+}
+
+/* 底部：非常淡的横向蓝色光带 */
+.lf-bottom {
+  left: -5%;
+  right: -5%;
+  bottom: -18%;
+  height: 460px;
+  background: radial-gradient(60% 70% at 50% 100%, rgba(61, 75, 156, 0.16), transparent 70%);
+  animation: lf-bottom-breathe 17s ease-in-out infinite;
+}
+
+@keyframes lf-breathe-a {
+  0%, 100% { opacity: .78; transform: scale(.985); }
+  50% { opacity: 1; transform: scale(1.035); }
+}
+
+@keyframes lf-breathe-b {
+  0%, 100% { opacity: .70; transform: scale(1.02); }
+  50% { opacity: .95; transform: scale(.985); }
+}
+
+@keyframes lf-bottom-breathe {
+  0%, 100% { opacity: .7; }
+  50% { opacity: 1; }
+}
+
+/* ---------- 2. 鼠标层（位置 / 透明度由 lightfield.js 用 lerp 驱动） ---------- */
+
+.lf-cursor {
+  left: 0;
+  top: 0;
+  width: 480px;
+  height: 480px;
+  margin: -240px 0 0 -240px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(99, 115, 226, 0.12) 0%, rgba(61, 75, 156, 0.14) 30%, transparent 68%);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.lf-spot {
+  left: 0;
+  top: 0;
+  width: 320px;
+  height: 320px;
+  margin: -160px 0 0 -160px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(99, 115, 226, 0.08) 0%, transparent 66%);
+  opacity: 0;
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+}
+
+/* ---------- 3. 卡片玻璃的鼠标高光（.card-spec，JS 写 --hx / --hy / --spec） ---------- */
+
+.card-spec {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--spec, 0);
+  will-change: opacity;
+  background:
+    radial-gradient(170px 170px at var(--hx, 50%) var(--hy, 50%),
+      rgba(170, 195, 255, 0.10) 0%,
+      rgba(99, 115, 226, 0.04) 42%,
+      transparent 68%);
+  mix-blend-mode: screen;
+}
+
+/* 只保留 1px 的边缘圈，让“边缘折射高光”更明确 */
+.card-spec::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background:
+    radial-gradient(190px 190px at var(--hx, 50%) var(--hy, 50%),
+      rgba(205, 225, 255, 0.42) 0%,
+      rgba(140, 170, 255, 0.17) 35%,
+      transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+/* ---------- 4. 连接虚线：微光 + 线上缓慢移动的小光点 ---------- */
+
+.steps-seg {
+  filter: drop-shadow(0 0 4px rgba(99, 115, 226, 0.42));
+}
+
+.steps-dot {
+  filter: drop-shadow(0 0 4px rgba(150, 175, 255, 0.85));
+}
+
+/* ---------- 5. 降低动态 / 触屏：关闭鼠标光影，保留静态光场 ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .light-field .lf { animation: none !important; }
+  .lf-cursor, .lf-spot { display: none; }
+  .steps-dot { display: none; }
+  .steps-seg { animation: none !important; opacity: 1 !important; }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .lf-cursor, .lf-spot { display: none; }
+}

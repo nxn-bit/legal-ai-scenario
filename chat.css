@@ -1,0 +1,1370 @@
+/* =====================================================================
+ * chat.css — Scenario Simulation 沉浸式聊天界面
+ * ---------------------------------------------------------------------
+ * 1. 场景详情卡片 → 悬浮玻璃聊天窗：同一中心、同一条缓动曲线
+ * 2. 聊天窗口：固定尺寸外壳 + 顶部标题 + 独立滚动消息区 + 底部输入区
+ * 3. 小屏 / 矮屏 / 减少动态偏好适配
+ * 配色沿用 base.css 的 --bg / --glass-light / --highlight 等变量。
+ * ===================================================================== */
+
+:root {
+  --session-duration: 780ms;
+  --session-ease: cubic-bezier(0.22, 0.82, 0.24, 1);
+  --session-radius: 28px;
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* ---------------------------------------------------------------------
+ * 一、原页面元素的空间运动
+ * 标题并非淡出，而是由聊天窗外扩的同一个进度曲线推离视口。
+ * --hero-push 由 sessionChat.js 根据标题底部位置动态计算（负值）。
+ * ------------------------------------------------------------------- */
+.hero {
+  transition:
+    transform var(--session-duration) var(--session-ease),
+    opacity 520ms ease 120ms,
+    filter 600ms ease 120ms;
+}
+
+.site-header {
+  transition:
+    transform 640ms var(--session-ease),
+    opacity 420ms ease;
+}
+
+.deck-stage {
+  transition: opacity 360ms ease;
+}
+
+.deck-meta {
+  transition:
+    transform 560ms var(--session-ease),
+    opacity 360ms ease;
+}
+
+.shell.is-session-open .hero {
+  transform: translate3d(0, var(--hero-push, -220px), 0);
+  opacity: 0;
+  filter: blur(2.5px);
+  pointer-events: none;
+}
+
+.shell.is-session-open .site-header {
+  transform: translate3d(0, -100%, 0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.shell.is-session-open .deck-stage {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.shell.is-session-open .deck-meta {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  pointer-events: none;
+}
+
+.shell.is-session-open .deck-stage .card {
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------------
+ * 二、转场容器与玻璃外窗
+ * ------------------------------------------------------------------- */
+.session-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.session-layer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 70% 68% at 50% 50%, rgba(7, 15, 34, 0.05) 30%, rgba(5, 11, 26, 0.42) 100%),
+    linear-gradient(180deg, rgba(5, 11, 26, 0.12), rgba(5, 11, 26, 0.2));
+  transition: opacity 600ms ease;
+  pointer-events: none;
+}
+
+.session-layer.is-active {
+  visibility: visible;
+}
+
+.session-layer.is-active::before {
+  opacity: 1;
+}
+
+/* 复用了 .glass 的原生材质作为起点；.session-atmosphere 再叠加展开后的
+   深海军蓝表面，避免转场开始一帧出现材质跳变。 */
+.session-window {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  width: 100px;
+  height: 100px;
+  padding: 0;
+  overflow: hidden;
+  transform: translate3d(-50%, -50%, 0);
+  color: var(--text-primary);
+  text-align: left;
+  isolation: isolate;
+  will-change: width, height;
+  backdrop-filter: blur(28px) saturate(120%);
+  -webkit-backdrop-filter: blur(28px) saturate(120%);
+  transition:
+    width var(--session-duration) var(--session-ease),
+    height var(--session-duration) var(--session-ease),
+    border-radius var(--session-duration) var(--session-ease),
+    border-color var(--session-duration) var(--session-ease),
+    box-shadow var(--session-duration) var(--session-ease);
+}
+
+.session-layer.is-active .session-window {
+  pointer-events: none;
+  border-color: rgba(164, 181, 249, 0.28);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset -1px 1px 0 rgba(255, 255, 255, 0.22),
+    0 38px 90px rgba(2, 8, 24, 0.56),
+    0 14px 38px rgba(23, 37, 100, 0.24);
+  transition:
+    width var(--session-duration) var(--session-ease),
+    height var(--session-duration) var(--session-ease),
+    border-radius var(--session-duration) var(--session-ease),
+    border-color var(--session-duration) var(--session-ease),
+    box-shadow var(--session-duration) var(--session-ease);
+}
+
+/* 抵消 .glass:hover 对整块对话框的提亮，避免窗口完成后随鼠标悬浮呼吸。 */
+.session-layer .session-window:hover {
+  background: rgba(45, 72, 175, 0.22);
+}
+
+.session-layer.is-ready .session-window {
+  pointer-events: auto;
+}
+
+.session-layer.is-ready .session-content {
+  pointer-events: auto;
+}
+
+.session-layer.is-resizing .session-window {
+  transition: none !important;
+  will-change: auto;
+}
+
+.session-atmosphere {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(78% 95% at 100% 0%, rgba(99, 115, 226, 0.18), transparent 60%),
+    radial-gradient(62% 80% at 0% 100%, rgba(61, 75, 156, 0.24), transparent 64%),
+    linear-gradient(145deg, rgba(28, 43, 95, 0.9) 0%, rgba(19, 32, 73, 0.93) 48%, rgba(12, 23, 52, 0.96) 100%);
+  transition: opacity 680ms ease;
+}
+
+.session-layer.is-active .session-atmosphere {
+  opacity: 1;
+}
+
+.session-layer.is-collapsing .session-atmosphere {
+  opacity: 0;
+  transition-duration: 260ms;
+}
+
+/* 若后续在 .session-window 上保留 .glass 的 ::after 亮边，让内容始终在
+   可读层之上。 */
+.session-window::before,
+.session-window::after {
+  z-index: 3;
+}
+
+/* ---------------------------------------------------------------------
+ * 三、内容层
+ * ------------------------------------------------------------------- */
+.session-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  opacity: 0;
+  transform: translate3d(0, 6px, 0) scale(0.986);
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  transition:
+    opacity 200ms ease,
+    transform 300ms var(--session-ease);
+}
+
+.session-layer.is-active .session-content {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    opacity 360ms ease 250ms,
+    transform 460ms var(--session-ease) 250ms;
+}
+
+.session-layer.is-active:not(.is-ready) .session-content {
+  pointer-events: none;
+}
+
+.session-layer.is-collapsing .session-content {
+  opacity: 0;
+  transform: translate3d(0, 4px, 0) scale(0.986);
+  transition:
+    opacity 150ms ease,
+    transform 220ms ease;
+  pointer-events: none;
+}
+
+/* ---------- 顶部标题区 ---------- */
+.session-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 21px 28px 17px;
+  border-bottom: 1px solid rgba(157, 174, 234, 0.1);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.028), rgba(255, 255, 255, 0));
+}
+
+.session-back {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  color: var(--text-secondary);
+  border: 1px solid rgba(156, 174, 238, 0.16);
+  background: rgba(143, 161, 229, 0.065);
+  transition:
+    color 180ms ease,
+    background 180ms ease,
+    border-color 180ms ease,
+    transform 180ms ease;
+}
+
+.session-back svg {
+  width: 18px;
+  height: 18px;
+}
+
+.session-back:hover {
+  color: #f6f8ff;
+  border-color: rgba(170, 185, 246, 0.34);
+  background: rgba(126, 146, 224, 0.14);
+  transform: translateX(-1px);
+}
+
+.session-back:active {
+  transform: translateX(-1px) scale(0.95);
+}
+
+.session-back:focus-visible,
+.composer-send:focus-visible {
+  outline: 2px solid rgba(168, 186, 255, 0.82);
+  outline-offset: 2px;
+}
+
+.session-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.session-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  overflow: hidden;
+  color: var(--highlight);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.13em;
+  white-space: nowrap;
+}
+
+.session-kicker i {
+  flex: none;
+  width: 15px;
+  height: 1px;
+  background: rgba(145, 160, 230, 0.3);
+}
+
+.session-kicker span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: 0.08em;
+}
+
+.session-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 11px;
+  min-width: 0;
+}
+
+.session-title-row h2 {
+  margin: 0;
+  overflow: hidden;
+  color: #f5f7ff;
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: 0.025em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.session-title-en {
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.session-state {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(157, 174, 234, 0.13);
+  background: rgba(126, 146, 222, 0.065);
+  color: #b4c0dc;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  transition: color 220ms ease, border-color 220ms ease, background 220ms ease;
+}
+
+.session-state i {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #91a7ea;
+  box-shadow: 0 0 0 3px rgba(132, 154, 232, 0.1);
+}
+
+.session-window[data-busy="true"] .session-state {
+  color: #e0e7ff;
+  border-color: rgba(158, 176, 241, 0.24);
+  background: rgba(111, 132, 224, 0.12);
+}
+
+.session-window[data-busy="true"] .session-state i {
+  background: #c0ceff;
+  animation: session-pulse 1.3s ease-in-out infinite;
+}
+
+/* ---------- 消息区 ---------- */
+.session-messages {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  padding: 19px clamp(20px, 3.2vw, 38px) 10px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(153, 171, 238, 0.3) transparent;
+}
+
+.session-messages:focus-visible {
+  outline: 1px solid rgba(156, 174, 238, 0.42);
+  outline-offset: -5px;
+  border-radius: 16px;
+}
+
+.session-messages::-webkit-scrollbar {
+  width: 8px;
+}
+
+.session-messages::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.session-messages::-webkit-scrollbar-thumb {
+  background: rgba(153, 171, 238, 0.22);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+
+.session-messages::-webkit-scrollbar-thumb:hover {
+  background: rgba(153, 171, 238, 0.36);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.session-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 920px;
+  min-width: 0;
+  margin: 0 auto;
+}
+
+.session-notice {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+  margin: 0 auto 1px;
+  padding: 6px 13px;
+  border: 1px solid rgba(148, 166, 230, 0.09);
+  border-radius: 999px;
+  background: rgba(128, 148, 221, 0.065);
+  color: #9da9c7;
+  font-size: 11.5px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+.session-notice svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  opacity: 0.8;
+}
+
+.message {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  animation: session-message-in 280ms var(--session-ease) both;
+}
+
+.message--user {
+  flex-direction: row-reverse;
+}
+
+.message-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-top: 20px;
+  border-radius: 11px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.message--assistant .message-avatar {
+  color: #bcc9f8;
+  border: 1px solid rgba(158, 177, 243, 0.15);
+  background: rgba(123, 147, 234, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.message--assistant .message-avatar svg {
+  width: 17px;
+  height: 17px;
+}
+
+.message--user .message-avatar {
+  color: #eef1ff;
+  border: 1px solid rgba(169, 184, 255, 0.25);
+  background: linear-gradient(145deg, rgba(99, 115, 226, 0.65), rgba(61, 75, 156, 0.66));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.message-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: min(70%, 600px);
+}
+
+.message--user .message-body {
+  align-items: flex-end;
+}
+
+.message-meta {
+  max-width: 100%;
+  margin: 0 3px 5px;
+  overflow: hidden;
+  color: #8793b2;
+  font-size: 10.5px;
+  line-height: 1.4;
+  letter-spacing: 0.035em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.message-bubble {
+  position: relative;
+  max-width: 100%;
+  min-width: 0;
+  padding: 9px 13px 10px;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.message--assistant .message-bubble {
+  color: #14213f;
+  border: 1px solid rgba(236, 244, 255, 0.62);
+  border-top-left-radius: 6px;
+  background:
+    radial-gradient(120% 150% at 10% 0%, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 62%),
+    linear-gradient(145deg, rgba(212, 227, 255, 0.72) 0%, rgba(132, 156, 238, 0.67) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 -1px 0 rgba(86, 108, 184, 0.22),
+    0 10px 28px rgba(4, 10, 26, 0.19);
+  backdrop-filter: blur(50px) saturate(112%) brightness(1.08);
+  -webkit-backdrop-filter: blur(50px) saturate(112%) brightness(1.08);
+}
+
+.message--user .message-bubble {
+  color: #14213f;
+  border: 1px solid rgba(255, 255, 255, 0.68);
+  border-top-right-radius: 6px;
+  background:
+    radial-gradient(120% 150% at 12% 0%, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0) 62%),
+    linear-gradient(140deg, rgba(229, 238, 255, 0.78) 0%, rgba(151, 173, 246, 0.7) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.86),
+    inset 0 -1px 0 rgba(104, 127, 204, 0.25),
+    0 10px 28px rgba(8, 14, 44, 0.22);
+  backdrop-filter: blur(38px) saturate(118%) brightness(1.08);
+  -webkit-backdrop-filter: blur(38px) saturate(118%) brightness(1.08);
+}
+
+.message-bubble.is-typing::after {
+  content: "";
+  display: inline-block;
+  width: 1.5px;
+  height: 1.02em;
+  margin-left: 3px;
+  border-radius: 2px;
+  background: rgba(38, 58, 112, 0.72);
+  vertical-align: -0.14em;
+  animation: session-caret 0.8s steps(1) infinite;
+}
+
+.message--error .message-bubble {
+  border-color: rgba(164, 78, 66, 0.28);
+  color: #74302a;
+}
+
+.message-bubble--thinking {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 8px 13px;
+  color: #4e6088;
+  white-space: normal;
+}
+
+.thinking-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 14px;
+}
+
+.thinking-dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #5065a7;
+  animation: session-think 1.2s ease-in-out infinite;
+}
+
+.thinking-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.thinking-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.thinking-label {
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.045em;
+}
+
+/* ---------- 底部输入区 ---------- */
+.session-composer-dock {
+  flex: none;
+  padding: 2px clamp(20px, 3.2vw, 34px) 19px;
+  background: linear-gradient(180deg, rgba(8, 17, 40, 0), rgba(8, 17, 40, 0.16));
+}
+
+.session-composer {
+  display: block;
+  width: 100%;
+  max-width: 920px;
+  min-width: 0;
+  margin: 0 auto;
+}
+
+.composer-field {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 8px 8px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.64);
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(252, 253, 255, 0.95) 0%, rgba(237, 242, 252, 0.88) 100%);
+  box-shadow:
+    0 14px 34px rgba(3, 9, 29, 0.28),
+    0 3px 10px rgba(8, 17, 48, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1px 0 rgba(209, 220, 246, 0.46);
+  backdrop-filter: blur(22px) saturate(130%);
+  -webkit-backdrop-filter: blur(22px) saturate(130%);
+  transition:
+    box-shadow 240ms ease,
+    border-color 240ms ease,
+    background 240ms ease;
+}
+
+.composer-field:focus-within {
+  border-color: rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 14px 34px rgba(3, 9, 29, 0.28),
+    0 0 0 3px rgba(118, 139, 233, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+.session-input {
+  display: block;
+  align-self: center; /* 单行占位文字在输入框内上下居中；发送按钮仍底部对齐 */
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  min-height: 28px;
+  max-height: 132px;
+  margin: 0;
+  padding: 3px 0;
+  overflow-x: hidden;
+  overflow-y: hidden;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: #18233f;
+  caret-color: #4c5fbd;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 450;
+  line-height: 22px;
+  letter-spacing: 0.005em;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(88, 104, 160, 0.36) transparent;
+}
+
+.session-input::placeholder {
+  color: rgba(48, 64, 103, 0.56);
+  opacity: 1;
+}
+
+.composer-send {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(87, 105, 200, 0.45);
+  border-radius: 13px;
+  background: linear-gradient(145deg, #5968cf 0%, #3a4a9a 100%);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 6px 14px rgba(46, 62, 146, 0.26);
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    opacity 180ms ease,
+    filter 180ms ease;
+}
+
+.composer-send:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: saturate(1.06) brightness(1.04);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 8px 18px rgba(46, 62, 146, 0.33);
+}
+
+.composer-send:active:not(:disabled) {
+  transform: translateY(0) scale(0.96);
+}
+
+.composer-send:disabled {
+  cursor: not-allowed;
+  opacity: 0.36;
+  border-color: transparent;
+  background: linear-gradient(145deg, #7581a0, #536080);
+  box-shadow: none;
+  filter: saturate(0.5);
+}
+
+.session-window[data-busy="true"] .composer-send:disabled {
+  cursor: progress;
+  opacity: 0.88;
+  border-color: rgba(87, 105, 200, 0.45);
+  background: linear-gradient(145deg, #5968cf 0%, #3a4a9a 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  filter: none;
+}
+
+.composer-send svg {
+  width: 18px;
+  height: 18px;
+}
+
+.send-spinner {
+  display: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.34);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: session-spin 0.8s linear infinite;
+}
+
+.session-window[data-busy="true"] .composer-send .send-icon {
+  display: none;
+}
+
+.session-window[data-busy="true"] .composer-send .send-spinner {
+  display: block;
+}
+
+.composer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 6px 0;
+  color: var(--text-tertiary);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.composer-hint {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.composer-hint .dot {
+  margin: 0 3px;
+  opacity: 0.5;
+}
+
+.composer-demo {
+  flex: none;
+  color: #828eac;
+  letter-spacing: 0.03em;
+}
+
+/* ---------------------------------------------------------------------
+ * 四、动画
+ * ------------------------------------------------------------------- */
+@keyframes session-message-in {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes session-think {
+  0%, 60%, 100% { opacity: 0.35; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-2px); }
+}
+
+@keyframes session-pulse {
+  0%, 100% { opacity: 0.45; transform: scale(0.88); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes session-caret {
+  0%, 48% { opacity: 1; }
+  49%, 100% { opacity: 0; }
+}
+
+@keyframes session-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------------------------------------------------------------------
+ * 五、响应式
+ * ------------------------------------------------------------------- */
+
+/* 手机与窄屏 */
+@media (max-width: 720px) {
+  .session-header {
+    gap: 10px;
+    padding: 15px 15px 13px;
+  }
+
+  .session-back {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+  }
+
+  .session-back svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .session-kicker {
+    gap: 6px;
+    margin-bottom: 3px;
+    font-size: 9.5px;
+    letter-spacing: 0.09em;
+  }
+
+  .session-kicker i {
+    width: 10px;
+  }
+
+  .session-title-row h2 {
+    font-size: 19px;
+  }
+
+  .session-title-en {
+    display: none;
+  }
+
+  .session-state {
+    gap: 6px;
+    height: 26px;
+    padding: 0 9px;
+    font-size: 10.5px;
+  }
+
+  .session-messages {
+    padding: 15px 13px 8px;
+  }
+
+  .session-thread {
+    gap: 14px;
+  }
+
+  .session-notice {
+    padding: 5px 11px;
+    border-radius: 14px;
+    font-size: 10.5px;
+  }
+
+  .message {
+    gap: 8px;
+  }
+
+  .message-avatar {
+    width: 28px;
+    height: 28px;
+    margin-top: 19px;
+    border-radius: 9px;
+    font-size: 9.5px;
+  }
+
+  .message--assistant .message-avatar svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .message-body {
+    max-width: 88%;
+  }
+
+  .message-meta {
+    margin-bottom: 4px;
+    font-size: 9.5px;
+  }
+
+  .message-bubble {
+    padding: 8px 11px 9px;
+    border-radius: 14px;
+    font-size: 13.5px;
+    line-height: 1.48;
+  }
+
+  .session-composer-dock {
+    padding: 2px 11px max(11px, env(safe-area-inset-bottom));
+  }
+
+  .composer-field {
+    gap: 8px;
+    padding: 7px 7px 7px 14px;
+    border-radius: 18px;
+  }
+
+  .session-input {
+    max-height: 108px;
+    font-size: 16px;
+    line-height: 23px;
+  }
+
+  .composer-field:focus-within {
+    box-shadow:
+      0 10px 26px rgba(3, 9, 29, 0.26),
+      0 0 0 3px rgba(118, 139, 233, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  }
+
+  .composer-send {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+  }
+
+  .composer-foot {
+    padding-top: 7px;
+    font-size: 9.5px;
+  }
+
+  .composer-demo {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .session-header {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .session-state {
+    padding: 0 8px;
+  }
+
+  .session-messages {
+    padding-left: 11px;
+    padding-right: 11px;
+  }
+}
+
+/* 手机横屏、小高度桌面窗口：缩短头部和输入区，把空间留给消息 */
+@media (max-height: 520px) {
+  .session-header {
+    gap: 10px;
+    padding: 11px 17px 10px;
+  }
+
+  .session-back {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+  }
+
+  .session-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .session-kicker {
+    flex: none;
+    margin: 0;
+  }
+
+  .session-title-row h2 {
+    font-size: 18px;
+  }
+
+  .session-title-en {
+    display: none;
+  }
+
+  .session-state {
+    height: 25px;
+  }
+
+  .session-messages {
+    padding: 10px 17px 6px;
+  }
+
+  .session-thread {
+    gap: 10px;
+  }
+
+  .session-notice {
+    margin-bottom: 0;
+    padding: 3px 10px;
+  }
+
+  .message {
+    gap: 8px;
+  }
+
+  .message-avatar {
+    width: 26px;
+    height: 26px;
+    margin-top: 18px;
+    border-radius: 8px;
+  }
+
+  .message-meta {
+    margin-bottom: 3px;
+    font-size: 9px;
+  }
+
+  .message-bubble {
+    padding: 6px 10px 7px;
+    border-radius: 13px;
+    font-size: 12px;
+    line-height: 1.42;
+  }
+
+  .session-composer-dock {
+    padding: 0 14px 10px;
+  }
+
+  .composer-field {
+    gap: 7px;
+    padding: 5px 6px 5px 13px;
+    border-radius: 16px;
+  }
+
+  .session-input {
+    max-height: 76px;
+    padding: 3px 0;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .composer-send {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+  }
+
+  .composer-send svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .composer-foot {
+    display: none;
+  }
+}
+
+@media (max-height: 520px) and (max-width: 720px) {
+  .session-heading {
+    flex-wrap: wrap;
+    gap: 0;
+  }
+
+  .session-kicker {
+    display: none;
+  }
+
+  .session-header {
+    padding-left: 13px;
+    padding-right: 13px;
+  }
+
+  .session-messages {
+    padding-left: 13px;
+    padding-right: 13px;
+  }
+}
+
+/* ---------------------------------------------------------------------
+ * 六、窄屏入口回退
+ * 原 1600 设计稿等比缩放会把手机上的卡片与「进入场景」缩到不可读，
+ * 而且卡片详情内容会被裁切。这里仅在小屏恢复原有的单列自适应布局，
+ * 让 720px 以下仍然可以正常展开详情并点击进入聊天；桌面布局不受影响。
+ * ------------------------------------------------------------------- */
+.shell {
+  height: 100vh;
+  height: 100dvh;
+}
+
+@media (max-width: 720px) {
+  .page-wrap {
+    display: block;
+  }
+
+  .page {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    padding: 12px 16px 14px;
+    transform: none !important;
+  }
+
+  .hero {
+    position: relative;
+    inset: auto;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    text-align: center;
+  }
+
+  .hero .line {
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
+    width: auto;
+    height: auto;
+    transform: none !important;
+    white-space: normal;
+  }
+
+  .hero .eyebrow {
+    display: inline-flex;
+    justify-content: center;
+    margin: 0 0 4px;
+    font-size: 9.5px;
+    line-height: 1.4;
+    letter-spacing: 0.15em;
+  }
+
+  .hero .eyebrow::before,
+  .hero .eyebrow::after {
+    width: 17px;
+  }
+
+  .hero .title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.02em 0.24em;
+    margin: 0 0 4px;
+    font-size: clamp(24px, 7vw, 32px);
+    line-height: 1.14;
+    letter-spacing: -0.015em;
+  }
+
+  .hero .title::before {
+    display: none;
+  }
+
+  .hero .title .drop {
+    font-size: inherit !important;
+    font-weight: 650;
+    letter-spacing: inherit !important;
+  }
+
+  .hero .title .sep {
+    margin: 0;
+    font-size: 0.72em;
+  }
+
+  .hero .title .cn {
+    position: static !important;
+    top: auto !important;
+    font-size: 0.78em !important;
+    letter-spacing: 0.08em !important;
+  }
+
+  .hero .lead {
+    margin: 0 0 2px;
+    font-size: 13px !important; /* 覆盖展开态 17px，避免入场时标题区增高 6px、卡片中心偏移 */
+    line-height: 1.5;
+  }
+
+  .hero .desc {
+    display: block !important;
+    margin: 2px 0 0;
+    color: var(--text-tertiary);
+    font-size: 11px;
+    line-height: 1.5;
+    opacity: 1 !important;
+  }
+
+  .hero .steps {
+    display: none !important;
+  }
+
+  .deck-stage {
+    flex: 1;
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+    margin-top: 8px;
+  }
+
+  .deck-meta {
+    margin-bottom: 8px;
+    padding-top: 2px;
+  }
+}
+
+/* 尊重系统「减少动态效果」设置：保留极短过渡，不做长动画 */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --session-duration: 1ms;
+  }
+
+  .hero,
+  .site-header,
+  .deck-stage,
+  .deck-meta,
+  .session-window,
+  .session-layer.is-active .session-window,
+  .session-atmosphere,
+  .session-content,
+  .session-layer.is-active .session-content,
+  .session-layer.is-collapsing .session-content {
+    transition-duration: 1ms !important;
+    transition-delay: 0s !important;
+  }
+
+  .message {
+    animation: none;
+  }
+
+  .session-state i,
+  .thinking-dots i,
+  .composer-send .send-spinner {
+    animation: none;
+  }
+}
+
+/* =====================================================================
+ * AI 教练：僵局居中提示 / AI来帮帮 / 模拟结束状态
+ * ===================================================================== */
+.session-tip {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 6;
+  max-width: min(560px, 72%);
+  padding: 10px 20px;
+  border: 1px solid rgba(168, 186, 255, 0.24);
+  border-radius: 14px;
+  background: rgba(18, 30, 68, 0.84);
+  box-shadow: 0 12px 34px rgba(4, 10, 30, 0.36);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  color: #d6e0ff;
+  font-size: 14px;
+  line-height: 1.65;
+  letter-spacing: 0.01em;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.96);
+  transition: opacity 0.32s ease, transform 0.32s var(--session-ease);
+}
+
+.session-tip.is-visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.composer-help {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 3px 11px;
+  border: 1px solid rgba(145, 160, 230, 0.26);
+  border-radius: 999px;
+  background: rgba(99, 115, 226, 0.14);
+  color: #aebcff;
+  font-size: 10.5px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.composer-help:hover:not(:disabled) {
+  background: rgba(99, 115, 226, 0.24);
+  border-color: rgba(170, 190, 255, 0.4);
+  color: #eef2ff;
+}
+
+.composer-help:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.composer-help:focus-visible {
+  outline: 2px solid rgba(168, 186, 255, 0.82);
+  outline-offset: 2px;
+}
+
+.session-window.is-ended .composer-field {
+  opacity: 0.72;
+}
+
+.session-window.is-ended .composer-help,
+.session-window.is-ended .composer-send {
+  display: none;
+}
+
+.message--closing .message-bubble {
+  border-color: rgba(170, 190, 255, 0.32);
+}
